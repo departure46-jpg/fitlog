@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>FITLOG｜我的健身日誌</title>
+
+<!-- PWA / Mobile App -->
+<meta name="theme-color" content="#f5f0e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FITLOG">
+<meta name="format-detection" content="telephone=no">
+
+<!-- App icon (inline SVG → PNG data URL for apple-touch-icon) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23f5f0e8'/%3E%3Ctext x='90' y='85' font-family='Georgia,serif' font-size='54' font-weight='300' text-anchor='middle' fill='%233d3228'%3EFIT%3C/text%3E%3Ctext x='90' y='130' font-style='italic' font-family='Georgia,serif' font-size='44' font-weight='300' text-anchor='middle' fill='%237a6245'%3Elog%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23f5f0e8'/%3E%3Ctext x='90' y='85' font-family='Georgia,serif' font-size='54' font-weight='300' text-anchor='middle' fill='%233d3228'%3EFIT%3C/text%3E%3Ctext x='90' y='130' font-style='italic' font-family='Georgia,serif' font-size='44' font-weight='300' text-anchor='middle' fill='%237a6245'%3Elog%3C/text%3E%3C/svg%3E">
+
+<!-- Inline manifest -->
+<link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22FITLOG%22%2C%22short_name%22%3A%22FITLOG%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f5f0e8%22%2C%22theme_color%22%3A%22%23f5f0e8%22%2C%22orientation%22%3A%22portrait%22%7D">
+
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f13;
+    --surface: #16181f;
+    --card: #1e2028;
+    --border: #2a2d38;
+    --accent: #c8f060;
+    --accent2: #60d0f0;
+    --accent3: #f060a0;
+    --text: #e8eaf0;
+    --muted: #7a7e92;
+    --danger: #f06060;
+    --success: #60f0a0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-top: env(safe-area-inset-top, 0);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Prevent iOS Safari from zooming on input focus */
+  input, select, textarea { font-size: 16px !important; }
+
+  /* ── SPLASH SCREEN ── */
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #f5f0e8;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  #splash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  .splash-logo {
+    font-family: 'Cormorant Garamond', 'Noto Sans TC', serif;
+    font-size: 72px;
+    font-weight: 300;
+    color: #3d3228;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 10px;
+    animation: splashIn 0.8s cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  .splash-logo em { font-style: italic; color: #7a6245; }
+  .splash-zh {
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 12px; font-weight: 300;
+    letter-spacing: 6px; color: #9d8b74;
+    margin-bottom: 36px;
+    animation: splashIn 0.8s ease 0.15s both;
+  }
+  .splash-tagline {
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px; font-weight: 300;
+    color: #9d8b74; letter-spacing: 1px;
+    text-align: center; line-height: 2;
+    animation: splashIn 0.8s ease 0.3s both;
+  }
+  .splash-bar-wrap {
+    margin-top: 48px;
+    width: 120px; height: 2px;
+    background: rgba(138,117,88,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+    animation: splashIn 0s ease 0.5s both;
+  }
+  .splash-bar {
+    height: 100%; width: 0;
+    background: #8a7558; border-radius: 2px;
+    animation: loadBar 2.2s ease 0.5s forwards;
+  }
+  @keyframes loadBar { to { width: 100%; } }
+  @keyframes splashIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  /* paper texture on splash */
+  #splash::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  /* ── LAYOUT ── */
+  .shell { display: flex; height: 100vh; }
+
+  /* Desktop sidebar */
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 0;
+    flex-shrink: 0;
+    position: fixed;
+    height: 100vh;
+    z-index: 10;
+  }
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-mark {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .logo h1 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 24px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 14px;
+    transition: all .2s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(200,240,96,.05); }
+  .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+
+  .main { margin-left: 220px; flex: 1; overflow-y: auto; padding: 32px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── MOBILE BOTTOM NAV ── */
+  .bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 200;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .bottom-nav-inner {
+    display: flex;
+    justify-content: space-around;
+    align-items: stretch;
+    height: 60px;
+  }
+  .bn-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 10px;
+    transition: color .2s;
+    padding: 6px 0;
+    border: none;
+    background: none;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+  .bn-item .bn-icon { font-size: 20px; line-height: 1; }
+  .bn-item.active { color: var(--accent); }
+  .bn-item.active .bn-icon { transform: scale(1.15); transition: transform .2s; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+
+  /* STAT BOXES */
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .stat-unit { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .stat-change { font-size: 12px; margin-top: 6px; }
+  .up { color: var(--accent); }
+  .down { color: var(--accent3); }
+  .neutral { color: var(--muted); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 20px;
+    border-radius: 9px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all .2s;
+  }
+  .btn-primary { background: var(--accent); color: #111; }
+  .btn-primary:hover { background: #d8ff70; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(240,96,96,.15); border: 1px solid var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: rgba(240,96,96,.25); }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+
+  /* FORM */
+  .form-row { margin-bottom: 16px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: 1px; }
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type=range] { padding: 0; background: transparent; border: none; }
+  select option { background: var(--card); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 10px 14px; font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  td { padding: 13px 14px; border-bottom: 1px solid rgba(255,255,255,.04); }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge-green { background: rgba(96,240,160,.15); color: var(--success); }
+  .badge-blue { background: rgba(96,208,240,.15); color: var(--accent2); }
+  .badge-yellow { background: rgba(200,240,96,.15); color: var(--accent); }
+  .badge-red { background: rgba(240,96,96,.15); color: var(--danger); }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom: 28px; }
+  .page-header h2 { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .page-header p { color: var(--muted); font-size: 14px; }
+
+  /* TIMER */
+  .timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 72px;
+    font-weight: 500;
+    letter-spacing: -2px;
+    text-align: center;
+    color: var(--accent);
+    padding: 32px 0;
+    line-height: 1;
+  }
+  .timer-display.running { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+  .timer-controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .preset-btn {
+    padding: 8px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all .2s;
+  }
+  .preset-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* CHART */
+  .chart-area {
+    position: relative;
+    height: 180px;
+    margin-top: 16px;
+  }
+  canvas { display: block; }
+
+  /* WEEK PLAN */
+  .week-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 8px; }
+  .day-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 8px; min-height: 160px; }
+  .day-label { font-size: 11px; color: var(--muted); text-align: center; letter-spacing: 1px; margin-bottom: 10px; text-transform: uppercase; }
+  .day-today { border-color: var(--accent); }
+  .day-today .day-label { color: var(--accent); }
+  .exercise-chip {
+    background: rgba(200,240,96,.1);
+    border: 1px solid rgba(200,240,96,.2);
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-size: 11px;
+    margin-bottom: 5px;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+  }
+  .exercise-chip:hover { background: rgba(200,240,96,.2); }
+  .exercise-chip.cardio { background: rgba(96,208,240,.1); border-color: rgba(96,208,240,.2); }
+  .exercise-chip.rest { background: rgba(122,126,146,.08); border-color: rgba(122,126,146,.2); color: var(--muted); }
+  .add-chip-btn {
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 5px;
+    font-size: 18px;
+    text-align: center;
+    color: var(--border);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .add-chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px;
+    width: 480px;
+    max-width: 95vw;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-header h3 { font-size: 18px; font-weight: 700; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+  .close-btn:hover { color: var(--text); }
+
+  /* PROGRESS BAR */
+  .prog-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .prog-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width .4s; }
+
+  /* WEIGHT CHART */
+  .mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 60px; }
+  .bar {
+    flex: 1;
+    background: rgba(200,240,96,.3);
+    border-radius: 3px 3px 0 0;
+    position: relative;
+    cursor: pointer;
+    transition: background .2s;
+    min-width: 8px;
+  }
+  .bar:hover { background: var(--accent); }
+  .bar-tip {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: var(--accent);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .bar:hover .bar-tip { opacity: 1; }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--card); border: 1px solid var(--accent);
+    color: var(--accent); padding: 12px 20px;
+    border-radius: 10px; font-size: 14px;
+    z-index: 999; opacity: 0;
+    transform: translateY(12px);
+    transition: all .3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* RESPONSIVE — mobile */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .bottom-nav { display: block; }
+    .main {
+      margin-left: 0;
+      padding: 16px 14px 80px;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom, 0));
+    }
+    .grid-4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-4 .stat-value { font-size: 24px; }
+    .grid-4 .stat-box { padding: 14px; }
+    .week-grid { grid-template-columns: repeat(3,1fr); }
+    .grid-2 { grid-template-columns: 1fr; gap: 14px; }
+    .card { padding: 18px; }
+    .page-header h2 { font-size: 22px; }
+    .toast { bottom: 76px; right: 14px; left: 14px; text-align: center; }
+    /* smaller table on mobile */
+    table { font-size: 12px; }
+    th, td { padding: 8px 6px; }
+    /* timer shrink */
+    .timer-display { font-size: 54px; }
+    .timer-display#rest-timer { font-size: 44px; }
+    /* exercise card */
+    .ex-header { padding: 12px 14px; gap: 10px; }
+    .ex-name { font-size: 13px; }
+    .log-input-group input, .log-input-group select { width: 70px; }
+  }
+  /* Bottom nav safe-area */
+  .bottom-nav .bottom-nav-inner {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    box-sizing: content-box;
+  }
+
+  .section-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+
+  /* EXERCISE CARDS */
+  .exercise-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  .exercise-card:hover { border-color: rgba(200,240,96,.4); }
+  .ex-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+  }
+  .ex-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 22px;
+  }
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .ex-sets { font-size: 12px; color: var(--muted); }
+  .ex-type-badge {
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .ex-toggle { color: var(--muted); font-size: 13px; transition: transform .2s; }
+  .ex-detail {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .ex-detail.open { display: block; }
+  .ex-toggle.open { transform: rotate(180deg); }
+  .ex-tip {
+    font-size: 13px;
+    color: var(--muted);
+    padding: 12px 0 10px;
+    line-height: 1.6;
+  }
+  .ex-tip b { color: var(--text); }
+  .ex-progress-row { margin-top: 6px; }
+  .log-input-group { display: flex; flex-direction: column; gap: 4px; }
+  .log-input-group label { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .log-input-group input, .log-input-group select { width: 80px; padding: 6px 10px; font-size: 13px; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); }
+  .empty-state .em-icon { font-size: 40px; margin-bottom: 12px; }
+  .tag { display: inline-block; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 2px 8px; font-size: 11px; color: var(--muted); margin-right: 4px; }
+  input[type=number] { -moz-appearance: textfield; }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot-accent { background: var(--accent); }
+  .dot-blue { background: var(--accent2); }
+  .dot-pink { background: var(--accent3); }
+</style>
+</head>
+<body>
+
+<!-- ── SPLASH SCREEN ── -->
+<div id="splash">
+  <div class="splash-logo">FIT<em>log</em></div>
+  <div class="splash-zh">我 的 健 身 日 誌</div>
+  <div class="splash-tagline">
+    每一次的堅持，<br>都是給未來自己的禮物。
+  </div>
+  <div class="splash-bar-wrap">
+    <div class="splash-bar"></div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">FITLOG</div>
+      <h1>我的健身日誌</h1>
+    </div>
+    <div class="nav-item active" onclick="switchPage('dashboard')">
+      <span class="nav-icon">📊</span><span>總覽</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('log')">
+      <span class="nav-icon">📝</span><span>記錄訓練</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('plan')">
+      <span class="nav-icon">📅</span><span>訓練計畫</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('weight')">
+      <span class="nav-icon">⚖️</span><span>體重追蹤</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('timer')">
+      <span class="nav-icon">⏱️</span><span>計時器</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('history')">
+      <span class="nav-icon">🗂️</span><span>歷史紀錄</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('settings')">
+      <span class="nav-icon">⚙️</span><span>設定</span>
+    </div>
+  </nav>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h2>今日總覽 👋</h2>
+        <p id="today-date" style="color:var(--muted);font-size:14px;margin-top:4px;"></p>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-box">
+          <div class="stat-label">本週訓練</div>
+          <div class="stat-value"><span id="stat-sessions">0</span><span class="stat-unit">次</span></div>
+          <div class="stat-change neutral" id="stat-sessions-note">目標 4 次</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">本月總量</div>
+          <div class="stat-value"><span id="stat-monthly">0</span><span class="stat-unit">次</span></div>
+          <div class="stat-change neutral" id="stat-monthly-note">繼續加油！</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">目前體重</div>
+          <div class="stat-value"><span id="stat-weight">--</span><span class="stat-unit">kg</span></div>
+          <div class="stat-change" id="stat-weight-change">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">連續打卡</div>
+          <div class="stat-value"><span id="stat-streak">0</span><span class="stat-unit">天</span></div>
+          <div class="stat-change neutral">保持下去！🔥</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">本週訓練進度</div>
+          <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+            <span><span class="dot dot-accent"></span>重訓</span>
+            <span><span class="dot dot-blue"></span>有氧</span>
+            <span><span class="dot" style="background:var(--muted)"></span>休息</span>
+          </div>
+          <div id="week-mini" style="display:flex;gap:6px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">體重趨勢（近30天）</div>
+          <div class="mini-chart" id="weight-mini-chart"></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;">
+            <span>30天前</span><span>今天</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-flex">
+          <div class="card-title" style="margin-bottom:0">最近訓練</div>
+          <button class="btn btn-primary btn-sm" onclick="switchPage('log')">＋ 新增</button>
+        </div>
+        <div id="recent-log" class="table-wrap" style="margin-top:16px;"></div>
+      </div>
+    </div>
+
+    <!-- LOG TRAINING -->
+    <div id="page-log" class="page">
+      <div class="page-header">
+        <h2>記錄訓練 📝</h2>
+        <p>把今天的訓練記下來吧！</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">訓練資訊</div>
+          <div class="form-row">
+            <label>日期</label>
+            <input type="date" id="log-date">
+          </div>
+          <div class="form-row">
+            <label>訓練類型</label>
+            <select id="log-type">
+              <option value="重訓">重訓</option>
+              <option value="有氧">有氧 / Super Slow Jogging</option>
+              <option value="混合">混合訓練</option>
+              <option value="瑜珈">瑜珈 / 伸展</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>時長（分鐘）</label>
+            <input type="number" id="log-duration" placeholder="例如：45" min="1" max="300" inputmode="numeric">
+          </div>
+          <div class="form-row">
+            <label>整體強度</label>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:4px;">
+              <input type="range" id="log-intensity" min="1" max="5" value="3" style="flex:1;">
+              <span id="intensity-label" style="font-family:'DM Mono',monospace;color:var(--accent);font-size:18px;min-width:30px;">⚡⚡⚡</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>今日心情</label>
+            <div style="display:flex;gap:10px;margin-top:4px;">
+              <span class="mood-btn" data-mood="😵">😵</span>
+              <span class="mood-btn" data-mood="😐">😐</span>
+              <span class="mood-btn" data-mood="🙂">🙂</span>
+              <span class="mood-btn" data-mood="😄">😄</span>
+              <span class="mood-btn" data-mood="🔥">🔥</span>
+            </div>
+          </div>
+          <style>
+            .mood-btn { font-size:24px; cursor:pointer; opacity:.4; transition:all .2s; user-select:none; }
+            .mood-btn.selected, .mood-btn:hover { opacity:1; transform:scale(1.2); }
+          </style>
+        </div>
+
+        <div class="card">
+          <div class="card-title">訓練內容</div>
+          <div id="exercises-list"></div>
+          <button class="btn btn-ghost btn-sm" onclick="addExerciseRow()" style="margin-top:8px;">＋ 新增動作</button>
+          <div class="form-row" style="margin-top:16px;">
+            <label>備註</label>
+            <textarea id="log-notes" rows="3" placeholder="今天的感受、特別的突破、或想記錄的事..."></textarea>
+          </div>
+          <button class="btn btn-primary" style="width:100%;margin-top:8px;justify-content:center;" onclick="saveLog()">✓ 儲存記錄</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLAN -->
+    <div id="page-plan" class="page">
+      <div class="page-header">
+        <h2>本季訓練計畫 📅</h2>
+        <p>A/B 菜單交替 · 每週循環</p>
+      </div>
+
+      <!-- PHASE NOTICE -->
+      <div class="card" style="border-color:rgba(200,240,96,.3);background:rgba(200,240,96,.05);">
+        <div style="display:flex;gap:14px;align-items:flex-start;">
+          <div style="font-size:28px;">📈</div>
+          <div>
+            <div style="font-weight:700;margin-bottom:6px;color:var(--accent)">第一階段：循序漸進（前兩週）</div>
+            <div style="font-size:13px;color:var(--muted);line-height:1.8;">
+              ・啞鈴先不拿重量（徒手），彈力帶選最鬆的<br>
+              ・每個動作做 <b style="color:var(--text)">2 組</b>，每組 <b style="color:var(--text)">10–12 次</b><br>
+              ・超慢跑放在阻力訓練後，從 <b style="color:var(--text)">15 分鐘</b>開始，體力許可再慢慢拉長
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WEEKLY OVERVIEW -->
+      <div class="card">
+        <div class="card-title">週計畫總覽</div>
+        <div style="overflow-x:auto;">
+          <table style="min-width:540px;">
+            <thead>
+              <tr>
+                <th>星期</th><th>運動內容</th><th>核心重點</th><th>今日完成</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-yellow">一 / 四</span></td>
+                <td><b>下肢與核心肌力（A 菜單）</b><br><span style="font-size:12px;color:var(--muted)">＋ 超慢跑 20 分鐘</span></td>
+                <td style="font-size:12px;color:var(--muted)">建立下半身大肌群，保護膝蓋與腰椎</td>
+                <td><input type="checkbox" id="chk-mon" onchange="saveChk('mon',this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:var(--accent)"></td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-blue">二 / 五</span></td>
+                <td><b>上肢與背部肌力（B 菜單）</b><br><span style="font-size:12px;color:var(--muted)">＋ 超慢跑 20 分鐘</span></td>
+                <td style="font-size:12px;color:var(--muted)">改善體態，避免圓肩與年齡感</td>
+                <td><input type="checkbox" id="chk-tue" onchange="saveChk('tue',this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:var(--accent)"></td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-blue">三 / 六</span></td>
+                <td><b>優化超慢跑 HIIT</b><br><span style="font-size:12px;color:var(--muted)">50 分鐘變速跑（5分快／5分慢）</span></td>
+                <td style="font-size:12px;color:var(--muted)">提升最大攝氧量，燃脂效果更好</td>
+                <td><input type="checkbox" id="chk-wed" onchange="saveChk('wed',this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:var(--accent)"></td>
+              </tr>
+              <tr>
+                <td><span class="badge" style="background:rgba(96,240,160,.15);color:var(--success)">日</span></td>
+                <td><b>主動修復</b><br><span style="font-size:12px;color:var(--muted)">瑜珈磚深度伸展</span></td>
+                <td style="font-size:12px;color:var(--muted)">增加關節活動度，釋放肌肉壓力</td>
+                <td><input type="checkbox" id="chk-sun" onchange="saveChk('sun',this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:var(--accent)"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px;">✦ 打勾記錄今日完成狀態，每週自動重置</div>
+      </div>
+
+      <!-- A MENU -->
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+          <div style="background:var(--accent);color:#111;font-weight:700;font-size:13px;padding:4px 14px;border-radius:20px;font-family:'DM Mono',monospace;">A 菜單</div>
+          <div>
+            <div style="font-weight:700;">下肢曲線與核心穩定</div>
+            <div style="font-size:12px;color:var(--muted)">週一 / 四 ｜ 強化臀部與核心，支撐超慢跑表現</div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-squat')">
+          <div class="ex-header">
+            <div class="ex-num">01</div>
+            <div class="ex-info">
+              <div class="ex-name">彈力帶深蹲 <span class="tag">Band Squat</span></div>
+              <div class="ex-sets">2–3 組 × 10–12 次</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(200,240,96,.15);color:var(--accent)">下肢</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-squat">
+            <div class="ex-tip">💡 <b>重點：</b>膝蓋對準第二腳趾，對抗彈力帶不往內扣。</div>
+            <div class="ex-progress-row">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">本週紀錄</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" max="10" id="a1-sets"></div>
+                <div class="log-input-group"><label>次數</label><input type="number" placeholder="次" min="1" id="a1-reps"></div>
+                <div class="log-input-group"><label>彈力帶</label><select id="a1-band"><option>最鬆</option><option>中</option><option>較緊</option><option>最緊</option></select></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('彈力帶深蹲','a1')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-split')">
+          <div class="ex-header">
+            <div class="ex-num">02</div>
+            <div class="ex-info">
+              <div class="ex-name">分腿蹲 <span class="tag">Split Squat</span></div>
+              <div class="ex-sets">2–3 組 × 10–12 次（每腳）</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(200,240,96,.15);color:var(--accent)">下肢</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-split">
+            <div class="ex-tip">💡 <b>重點：</b>像搭電梯一樣垂直下蹲，不要像搭手扶梯往前衝。</div>
+            <div class="ex-progress-row">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">本週紀錄</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" id="a2-sets"></div>
+                <div class="log-input-group"><label>次數/腳</label><input type="number" placeholder="次" min="1" id="a2-reps"></div>
+                <div class="log-input-group"><label>啞鈴(kg)</label><input type="number" placeholder="0=徒手" min="0" step="0.5" id="a2-kg"></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('分腿蹲','a2')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-bridge')">
+          <div class="ex-header">
+            <div class="ex-num">03</div>
+            <div class="ex-info">
+              <div class="ex-name">橋式 <span class="tag">Glute Bridge</span></div>
+              <div class="ex-sets">2–3 組 × 15 次</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(200,240,96,.15);color:var(--accent)">臀部</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-bridge">
+            <div class="ex-tip">💡 <b>重點：</b>用屁股夾緊往上抬，不要用腰部出力。</div>
+            <div class="ex-progress-row">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" id="a3-sets"></div>
+                <div class="log-input-group"><label>次數</label><input type="number" placeholder="次" min="1" id="a3-reps"></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('橋式','a3')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-deadbug')">
+          <div class="ex-header">
+            <div class="ex-num">04</div>
+            <div class="ex-info">
+              <div class="ex-name">死蟲式 <span class="tag">Dead Bug</span></div>
+              <div class="ex-sets">2–3 組 × 10 次（每側）</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(96,240,160,.15);color:var(--success)">核心</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-deadbug">
+            <div class="ex-tip">💡 <b>重點：</b>核心收緊，確保下背部始終貼齊瑜珈墊。</div>
+            <div class="ex-progress-row">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" id="a4-sets"></div>
+                <div class="log-input-group"><label>次數/側</label><input type="number" placeholder="次" min="1" id="a4-reps"></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('死蟲式','a4')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding:12px 16px;background:rgba(96,208,240,.07);border:1px solid rgba(96,208,240,.2);border-radius:10px;font-size:13px;">
+          🏃 <b style="color:var(--accent2)">收尾：超慢跑 20 分鐘</b>
+          <span style="color:var(--muted);margin-left:8px;">阻力訓練後進行，前兩週可縮短至 15 分鐘</span>
+        </div>
+      </div>
+
+      <!-- B MENU -->
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+          <div style="background:var(--accent2);color:#111;font-weight:700;font-size:13px;padding:4px 14px;border-radius:20px;font-family:'DM Mono',monospace;">B 菜單</div>
+          <div>
+            <div style="font-weight:700;">上肢體態與背部修飾</div>
+            <div style="font-size:12px;color:var(--muted)">週二 / 五 ｜ 改善久坐、操作廣告或電商時的肩頸僵硬</div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-row')">
+          <div class="ex-header">
+            <div class="ex-num">01</div>
+            <div class="ex-info">
+              <div class="ex-name">彈力帶划船 <span class="tag">Band Row</span></div>
+              <div class="ex-sets">2–3 組 × 12 次</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(96,208,240,.15);color:var(--accent2)">背部</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-row">
+            <div class="ex-tip">💡 <b>重點：</b>想像肩胛骨中間夾一張紙，手肘往後拉。</div>
+            <div class="ex-progress-row">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" id="b1-sets"></div>
+                <div class="log-input-group"><label>次數</label><input type="number" placeholder="次" min="1" id="b1-reps"></div>
+                <div class="log-input-group"><label>彈力帶</label><select id="b1-band"><option>最鬆</option><option>中</option><option>較緊</option><option>最緊</option></select></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('彈力帶划船','b1')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-press')">
+          <div class="ex-header">
+            <div class="ex-num">02</div>
+            <div class="ex-info">
+              <div class="ex-name">啞鈴肩推 <span class="tag">Shoulder Press</span></div>
+              <div class="ex-sets">2–3 組 × 10–12 次</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(96,208,240,.15);color:var(--accent2)">肩部</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-press">
+            <div class="ex-tip">💡 <b>重點：</b>手肘略微朝前，不要完全向兩側張開。可先用 600ml 水瓶代替啞鈴。</div>
+            <div class="ex-progress-row">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" id="b2-sets"></div>
+                <div class="log-input-group"><label>次數</label><input type="number" placeholder="次" min="1" id="b2-reps"></div>
+                <div class="log-input-group"><label>重量(kg)</label><input type="number" placeholder="0=水瓶" min="0" step="0.5" id="b2-kg"></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('啞鈴肩推','b2')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-wstretch')">
+          <div class="ex-header">
+            <div class="ex-num">03</div>
+            <div class="ex-info">
+              <div class="ex-name">W 字伸展 <span class="tag">W-Stretch / Wall Slide</span></div>
+              <div class="ex-sets">3 組 × 12–15 次</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(96,208,240,.15);color:var(--accent2)">背部</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-wstretch">
+            <div class="ex-tip">💡 <b>重點：</b>感受後背肌肉收縮，這對改善體態極度有效。</div>
+            <div class="ex-progress-row">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" id="b3-sets"></div>
+                <div class="log-input-group"><label>次數</label><input type="number" placeholder="次" min="1" id="b3-reps"></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('W字伸展','b3')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exercise-card" onclick="toggleEx('ex-plank')">
+          <div class="ex-header">
+            <div class="ex-num">04</div>
+            <div class="ex-info">
+              <div class="ex-name">棒式撐體 <span class="tag">Plank</span></div>
+              <div class="ex-sets">2–3 組 × 20–30 秒</div>
+            </div>
+            <div class="ex-type-badge" style="background:rgba(96,240,160,.15);color:var(--success)">核心</div>
+            <div class="ex-toggle">▾</div>
+          </div>
+          <div class="ex-detail" id="ex-plank">
+            <div class="ex-tip">💡 <b>重點：</b>從頭到腳跟成一直線，屁股不要抬太高或塌陷。可先從跪姿開始。</div>
+            <div class="ex-progress-row">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="log-input-group"><label>組數</label><input type="number" placeholder="組" min="1" id="b4-sets"></div>
+                <div class="log-input-group"><label>秒數</label><input type="number" placeholder="秒" min="1" id="b4-reps"></div>
+                <div class="log-input-group"><label>模式</label><select id="b4-mode"><option>跪姿</option><option>標準</option></select></div>
+                <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickLog('棒式撐體','b4')">記錄 ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding:12px 16px;background:rgba(96,208,240,.07);border:1px solid rgba(96,208,240,.2);border-radius:10px;font-size:13px;">
+          🏃 <b style="color:var(--accent2)">收尾：超慢跑 20 分鐘</b>
+          <span style="color:var(--muted);margin-left:8px;">同樣放在阻力訓練後</span>
+        </div>
+      </div>
+
+      <!-- HIIT SSJ -->
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <div style="background:var(--accent3);color:#fff;font-weight:700;font-size:13px;padding:4px 14px;border-radius:20px;font-family:'DM Mono',monospace;">三 / 六</div>
+          <div>
+            <div style="font-weight:700;">優化超慢跑 HIIT</div>
+            <div style="font-size:12px;color:var(--muted)">提升最大攝氧量，燃脂效果更好</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px;">
+          <div style="background:rgba(240,96,160,.15);border:1px solid rgba(240,96,160,.3);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted)">第1段</div>
+            <div style="font-weight:700;font-size:15px;margin:4px 0;">5分</div>
+            <div style="font-size:11px;color:var(--accent3)">快速跑</div>
+          </div>
+          <div style="background:rgba(122,126,146,.08);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted)">第2段</div>
+            <div style="font-weight:700;font-size:15px;margin:4px 0;">5分</div>
+            <div style="font-size:11px;color:var(--muted)">慢速跑</div>
+          </div>
+          <div style="background:rgba(240,96,160,.15);border:1px solid rgba(240,96,160,.3);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted)">第3段</div>
+            <div style="font-weight:700;font-size:15px;margin:4px 0;">5分</div>
+            <div style="font-size:11px;color:var(--accent3)">快速跑</div>
+          </div>
+          <div style="background:rgba(122,126,146,.08);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted)">第4段</div>
+            <div style="font-weight:700;font-size:15px;margin:4px 0;">5分</div>
+            <div style="font-size:11px;color:var(--muted)">慢速跑</div>
+          </div>
+          <div style="background:rgba(240,96,160,.15);border:1px solid rgba(240,96,160,.3);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted)">…重複</div>
+            <div style="font-weight:700;font-size:15px;margin:4px 0;">50分</div>
+            <div style="font-size:11px;color:var(--accent3)">總計</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="switchPage('timer')">⏱️ 前往計時器</button>
+      </div>
+
+      <!-- SUNDAY -->
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div style="background:var(--success);color:#111;font-weight:700;font-size:13px;padding:4px 14px;border-radius:20px;font-family:'DM Mono',monospace;">週日</div>
+          <div>
+            <div style="font-weight:700;">主動修復日</div>
+            <div style="font-size:12px;color:var(--muted)">利用瑜珈磚進行深度伸展</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:180px;padding:14px;background:rgba(96,240,160,.06);border:1px solid rgba(96,240,160,.2);border-radius:10px;">
+            <div style="font-size:13px;font-weight:500;margin-bottom:4px;">🧘 建議伸展重點</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.9;">・髖屈肌（弓步伸展）<br>・胸椎旋轉<br>・腿後側伸展<br>・肩膀與胸口開展</div>
+          </div>
+          <div style="flex:1;min-width:180px;padding:14px;background:rgba(96,240,160,.06);border:1px solid rgba(96,240,160,.2);border-radius:10px;">
+            <div style="font-size:13px;font-weight:500;margin-bottom:4px;">⏰ 建議時長</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.9;">・每個動作維持 30–60 秒<br>・總計約 30–45 分鐘<br>・不追求強度，只要放鬆</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- WEIGHT -->
+    <div id="page-weight" class="page">
+      <div class="page-header">
+        <h2>體重 / 體態追蹤 ⚖️</h2>
+        <p>每天量，趨勢才有意義</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">新增記錄</div>
+          <div class="form-row">
+            <label>日期</label>
+            <input type="date" id="w-date">
+          </div>
+          <div class="form-row">
+            <label>體重（kg）</label>
+            <input type="number" id="w-weight" placeholder="例如：58.5" step="0.1" inputmode="decimal">
+          </div>
+          <div class="form-row">
+            <label>體脂率（%）— 選填</label>
+            <input type="number" id="w-bodyfat" placeholder="例如：22.0" step="0.1" inputmode="decimal">
+          </div>
+          <div class="form-row">
+            <label>備註</label>
+            <input type="text" id="w-note" placeholder="例如：昨晚外食、生理期...">
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="saveWeight()">＋ 記錄</button>
+        </div>
+        <div class="card">
+          <div class="card-title">數據摘要</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="stat-box" style="padding:14px;">
+              <div class="stat-label">起始體重</div>
+              <div class="stat-value" style="font-size:22px;"><span id="w-start">--</span> kg</div>
+            </div>
+            <div class="stat-box" style="padding:14px;">
+              <div class="stat-label">目前體重</div>
+              <div class="stat-value" style="font-size:22px;"><span id="w-current">--</span> kg</div>
+            </div>
+            <div class="stat-box" style="padding:14px;">
+              <div class="stat-label">總變化</div>
+              <div class="stat-value" style="font-size:22px;" id="w-diff">--</div>
+            </div>
+            <div class="stat-box" style="padding:14px;">
+              <div class="stat-label">最低 / 最高</div>
+              <div class="stat-value" style="font-size:16px;" id="w-minmax">-- / --</div>
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px;color:var(--muted)">
+              <span>設定目標體重：</span>
+              <span id="goal-display" style="color:var(--accent)"></span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <input type="number" id="w-goal-input" placeholder="目標 kg" step="0.1" style="flex:1;">
+              <button class="btn btn-ghost btn-sm" onclick="setGoal()">設定</button>
+            </div>
+            <div class="prog-bar" style="margin-top:10px;">
+              <div class="prog-fill" id="goal-prog" style="width:0%"></div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;" id="goal-prog-label"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">體重趨勢圖</div>
+        <canvas id="weight-chart" height="160"></canvas>
+      </div>
+      <div class="card">
+        <div class="section-flex">
+          <div class="card-title" style="margin-bottom:0">記錄列表</div>
+        </div>
+        <div class="table-wrap" style="margin-top:16px;">
+          <table>
+            <thead><tr><th>日期</th><th>體重</th><th>體脂率</th><th>變化</th><th>備註</th><th></th></tr></thead>
+            <tbody id="weight-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMER -->
+    <div id="page-timer" class="page">
+      <div class="page-header">
+        <h2>計時器 ⏱️</h2>
+        <p>計時 / 倒數 / 休息計時一次搞定</p>
+      </div>
+      <div class="grid-2">
+        <!-- STOPWATCH -->
+        <div class="card" style="text-align:center;">
+          <div class="card-title">碼錶（正計時）</div>
+          <div class="timer-display" id="stopwatch">00:00</div>
+          <div class="timer-controls">
+            <button class="btn btn-primary" onclick="startStop()">▶ 開始 / 暫停</button>
+            <button class="btn btn-ghost" onclick="resetSW()">↺ 重置</button>
+            <button class="btn btn-ghost" onclick="lapSW()">✦ 記圈</button>
+          </div>
+          <div id="laps" style="margin-top:16px;font-size:13px;text-align:left;max-height:100px;overflow-y:auto;"></div>
+        </div>
+        <!-- COUNTDOWN -->
+        <div class="card" style="text-align:center;">
+          <div class="card-title">倒數計時</div>
+          <div class="timer-display" id="countdown" style="color:var(--accent2)">00:00</div>
+          <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap;">
+            <span class="preset-btn" onclick="setCountdown(30)">30秒</span>
+            <span class="preset-btn" onclick="setCountdown(60)">1分</span>
+            <span class="preset-btn" onclick="setCountdown(90)">90秒</span>
+            <span class="preset-btn" onclick="setCountdown(120)">2分</span>
+            <span class="preset-btn" onclick="setCountdown(180)">3分</span>
+            <span class="preset-btn" onclick="setCountdown(300)">5分</span>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:12px;">
+            <input type="number" id="custom-min" placeholder="分" style="width:70px;text-align:center;">
+            <span style="color:var(--muted)">:</span>
+            <input type="number" id="custom-sec" placeholder="秒" style="width:70px;text-align:center;">
+            <button class="btn btn-ghost btn-sm" onclick="setCustomCountdown()">設定</button>
+          </div>
+          <div class="timer-controls">
+            <button class="btn btn-primary" onclick="startStopCD()">▶ 開始 / 暫停</button>
+            <button class="btn btn-ghost" onclick="resetCD()">↺ 重置</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">組間休息計時</div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <span style="color:var(--muted);font-size:14px;">快速設定休息時間：</span>
+          <span class="preset-btn" onclick="setRest(30)">30秒休息</span>
+          <span class="preset-btn" onclick="setRest(60)">60秒休息</span>
+          <span class="preset-btn" onclick="setRest(90)">90秒休息</span>
+          <span class="preset-btn" onclick="setRest(120)">2分休息</span>
+        </div>
+        <div style="text-align:center;margin-top:16px;">
+          <div class="timer-display" id="rest-timer" style="color:var(--accent3);font-size:56px;">00:00</div>
+          <div class="timer-controls">
+            <button class="btn btn-primary" onclick="startStopRest()">▶ 開始休息</button>
+            <button class="btn btn-ghost" onclick="resetRest()">↺</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="page-history" class="page">
+      <div class="page-header">
+        <h2>歷史紀錄 🗂️</h2>
+        <p>所有的汗水都留在這裡</p>
+      </div>
+      <div class="card">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+          <select id="filter-type" style="width:140px;" onchange="renderHistory()">
+            <option value="">全部類型</option>
+            <option value="重訓">重訓</option>
+            <option value="有氧">有氧</option>
+            <option value="混合">混合</option>
+            <option value="瑜珈">瑜珈</option>
+          </select>
+          <input type="month" id="filter-month" onchange="renderHistory()" style="width:160px;">
+          <button class="btn btn-ghost btn-sm" onclick="clearFilters()">清除篩選</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>日期</th><th>類型</th><th>時長</th><th>心情</th><th>強度</th><th>動作</th><th></th></tr>
+            </thead>
+            <tbody id="history-table"></tbody>
+          </table>
+        </div>
+        <div id="history-empty" class="empty-state" style="display:none;">
+          <div class="em-icon">🏋️</div>
+          <div>還沒有訓練記錄</div>
+          <div style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="switchPage('log')">開始記錄</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">訓練類型分布</div>
+        <div id="type-stats" style="display:flex;gap:20px;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="page-settings" class="page">
+      <div class="page-header">
+        <h2>設定 ⚙️</h2>
+        <p>資料備份、還原、應用設定</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">資料備份</div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:14px;">
+          資料儲存在你的瀏覽器裡。建議定期匯出備份，避免換手機或清除瀏覽器資料時遺失。
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="exportData()">📥 匯出備份檔</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">📤 匯入備份檔</button>
+          <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importData(event)">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">資料統計</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;font-size:13px;">
+          <div style="padding:12px;background:var(--surface);border-radius:8px;">
+            <div style="color:var(--muted);font-size:11px;margin-bottom:4px;">訓練記錄</div>
+            <div style="font-size:20px;font-weight:700;" id="set-log-count">0</div>
+          </div>
+          <div style="padding:12px;background:var(--surface);border-radius:8px;">
+            <div style="color:var(--muted);font-size:11px;margin-bottom:4px;">體重記錄</div>
+            <div style="font-size:20px;font-weight:700;" id="set-weight-count">0</div>
+          </div>
+          <div style="padding:12px;background:var(--surface);border-radius:8px;">
+            <div style="color:var(--muted);font-size:11px;margin-bottom:4px;">使用天數</div>
+            <div style="font-size:20px;font-weight:700;" id="set-days-used">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">釘在手機主畫面</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.9;">
+          <b style="color:var(--text);">iPhone（Safari）：</b><br>
+          點擊下方分享鈕 <span style="color:var(--accent)">⬆</span> → 「加入主畫面」<br><br>
+          <b style="color:var(--text);">Android（Chrome）：</b><br>
+          點擊右上角選單 ⋮ → 「加到主畫面」<br><br>
+          加入後會以全螢幕方式開啟，像原生 app 一樣使用。
+        </div>
+      </div>
+
+      <div class="card" style="border-color:rgba(240,96,96,.3);">
+        <div class="card-title" style="color:var(--danger);">危險區域</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+          清除所有資料後無法復原，請確認已匯出備份。
+        </p>
+        <button class="btn btn-danger" onclick="clearAllData()">🗑 清除所有資料</button>
+      </div>
+
+      <div style="text-align:center;color:var(--muted);font-size:11px;padding:20px 0;font-family:'DM Mono',monospace;letter-spacing:1px;">
+        FITLOG · v1.0 · Made with ♡
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── MOBILE BOTTOM NAV ── -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button class="bn-item active" onclick="switchPage('dashboard')" id="bn-dashboard">
+      <span class="bn-icon">📊</span><span>總覽</span>
+    </button>
+    <button class="bn-item" onclick="switchPage('plan')" id="bn-plan">
+      <span class="bn-icon">📅</span><span>計畫</span>
+    </button>
+    <button class="bn-item" onclick="switchPage('log')" id="bn-log">
+      <span class="bn-icon">📝</span><span>記錄</span>
+    </button>
+    <button class="bn-item" onclick="switchPage('timer')" id="bn-timer">
+      <span class="bn-icon">⏱️</span><span>計時</span>
+    </button>
+    <button class="bn-item" onclick="switchPage('weight')" id="bn-weight">
+      <span class="bn-icon">⚖️</span><span>體重</span>
+    </button>
+    <button class="bn-item" onclick="toggleMore()" id="bn-more">
+      <span class="bn-icon">⋯</span><span>更多</span>
+    </button>
+  </div>
+  <!-- MORE MENU -->
+  <div id="more-menu" style="display:none;position:absolute;bottom:60px;right:8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;min-width:140px;box-shadow:0 -4px 20px rgba(0,0,0,.4);">
+    <button onclick="switchPage('history');toggleMore()" style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:none;border:none;color:var(--text);font-size:14px;cursor:pointer;border-radius:8px;font-family:'Noto Sans TC',sans-serif;text-align:left;">
+      <span>🗂️</span><span>歷史紀錄</span>
+    </button>
+    <button onclick="switchPage('settings');toggleMore()" style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:none;border:none;color:var(--text);font-size:14px;cursor:pointer;border-radius:8px;font-family:'Noto Sans TC',sans-serif;text-align:left;">
+      <span>⚙️</span><span>設定</span>
+    </button>
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA LAYER =====
+const DB = {
+  get: (k, def=[]) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+let logs = DB.get('fit_logs');
+let weights = DB.get('fit_weights');
+let plan = DB.get('fit_plan', {});
+let goalWeight = DB.get('fit_goal', null);
+
+function save() {
+  DB.set('fit_logs', logs);
+  DB.set('fit_weights', weights);
+  DB.set('fit_plan', plan);
+  DB.set('fit_goal', goalWeight);
+}
+
+// ===== PLAN PAGE =====
+function toggleEx(id) {
+  const detail = document.getElementById(id);
+  if (!detail) return;
+  const card = detail.closest('.exercise-card');
+  const toggle = card.querySelector('.ex-toggle');
+  detail.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+let weekChecks = DB.get('fit_week_chk', {});
+function saveChk(day, val) {
+  weekChecks[day] = val;
+  DB.set('fit_week_chk', weekChecks);
+}
+function loadChecks() {
+  ['mon','tue','wed','sun'].forEach(d => {
+    const el = document.getElementById('chk-' + d);
+    if (el) el.checked = weekChecks[d] || false;
+  });
+}
+
+function quickLog(name, prefix) {
+  const setsEl = document.getElementById(prefix + '-sets');
+  const repsEl = document.getElementById(prefix + '-reps');
+  const kgEl = document.getElementById(prefix + '-kg');
+  const bandEl = document.getElementById(prefix + '-band');
+  const modeEl = document.getElementById(prefix + '-mode');
+  const sets = setsEl?.value || '';
+  const reps = repsEl?.value || '';
+  const kg = kgEl?.value || '';
+  const band = bandEl?.value || '';
+  const mode = modeEl?.value || '';
+  const note = [band && '彈力帶:'+band, kg && kg+'kg', mode].filter(Boolean).join(' · ');
+  logs.push({
+    id: Date.now(),
+    date: new Date().toISOString().split('T')[0],
+    type: '重訓',
+    duration: null,
+    intensity: 3,
+    mood: '🙂',
+    exercises: [{ name, sets, reps, kg }],
+    notes: note
+  });
+  save();
+  toast('✓ ' + name + ' 已快速記錄！');
+}
+function switchPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.bn-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const idx = {'dashboard':0,'log':1,'plan':2,'weight':3,'timer':4,'history':5,'settings':6};
+  document.querySelectorAll('.nav-item')[idx[id]]?.classList.add('active');
+  const bnEl = document.getElementById('bn-' + id);
+  if (bnEl) bnEl.classList.add('active');
+  // Close more menu
+  const moreMenu = document.getElementById('more-menu');
+  if (moreMenu) moreMenu.style.display = 'none';
+  // Scroll to top
+  window.scrollTo(0, 0);
+  document.querySelector('.main')?.scrollTo(0, 0);
+
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'plan') { loadChecks(); }
+  if (id === 'weight') renderWeightPage();
+  if (id === 'history') renderHistory();
+  if (id === 'log') initLogForm();
+  if (id === 'settings') renderSettings();
+}
+
+function toggleMore() {
+  const m = document.getElementById('more-menu');
+  if (m) m.style.display = m.style.display === 'block' ? 'none' : 'block';
+}
+
+// Close more menu when clicking outside
+document.addEventListener('click', (e) => {
+  const m = document.getElementById('more-menu');
+  const btn = document.getElementById('bn-more');
+  if (m && m.style.display === 'block' && !m.contains(e.target) && !btn?.contains(e.target)) {
+    m.style.display = 'none';
+  }
+});
+
+// ===== TOAST =====
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const now = new Date();
+  document.getElementById('today-date').textContent =
+    now.toLocaleDateString('zh-TW', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const thisWeek = logs.filter(l => new Date(l.date) >= weekAgo);
+  document.getElementById('stat-sessions').textContent = thisWeek.length;
+
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthly = logs.filter(l => new Date(l.date) >= monthStart);
+  document.getElementById('stat-monthly').textContent = monthly.length;
+
+  // Weight
+  if (weights.length > 0) {
+    const sorted = [...weights].sort((a,b) => new Date(a.date)-new Date(b.date));
+    const cur = sorted[sorted.length-1].weight;
+    document.getElementById('stat-weight').textContent = cur;
+    if (sorted.length >= 2) {
+      const diff = (cur - sorted[sorted.length-2].weight).toFixed(1);
+      const el = document.getElementById('stat-weight-change');
+      el.textContent = diff > 0 ? `+${diff} kg` : `${diff} kg`;
+      el.className = 'stat-change ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'neutral');
+    }
+  }
+
+  // Streak
+  const streak = calcStreak();
+  document.getElementById('stat-streak').textContent = streak;
+
+  // Week mini
+  const days = ['日','一','二','三','四','五','六'];
+  const weekEl = document.getElementById('week-mini');
+  weekEl.innerHTML = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    const found = logs.find(l => l.date === ds);
+    const dot = document.createElement('div');
+    dot.style.cssText = 'flex:1;text-align:center;';
+    let color = 'var(--border)';
+    if (found) color = found.type === '有氧' ? 'var(--accent2)' : 'var(--accent)';
+    dot.innerHTML = `<div style="width:32px;height:32px;border-radius:8px;background:${color};margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:13px;">${found ? (found.type==='有氧'?'🏃':'💪') : ''}</div><div style="font-size:10px;color:var(--muted)">${days[d.getDay()]}</div>`;
+    weekEl.appendChild(dot);
+  }
+
+  // Weight mini chart
+  renderWeightMini();
+
+  // Recent logs
+  const recentEl = document.getElementById('recent-log');
+  const recent5 = [...logs].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  if (!recent5.length) {
+    recentEl.innerHTML = '<div class="empty-state"><div class="em-icon">🏋️</div><div>還沒有訓練記錄</div></div>';
+    return;
+  }
+  recentEl.innerHTML = `<table><thead><tr><th>日期</th><th>類型</th><th>時長</th><th>心情</th></tr></thead><tbody>
+    ${recent5.map(l=>`<tr><td>${l.date}</td><td><span class="badge ${l.type==='有氧'?'badge-blue':'badge-yellow'}">${l.type}</span></td><td>${l.duration||'--'} 分</td><td>${l.mood||'--'}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function calcStreak() {
+  const today = new Date().toISOString().split('T')[0];
+  const dates = [...new Set(logs.map(l=>l.date))].sort().reverse();
+  if (!dates.length) return 0;
+  let streak = 0, check = new Date();
+  for (let i = 0; i < 365; i++) {
+    const ds = check.toISOString().split('T')[0];
+    if (dates.includes(ds)) { streak++; check.setDate(check.getDate()-1); }
+    else if (i === 0) { check.setDate(check.getDate()-1); continue; }
+    else break;
+  }
+  return streak;
+}
+
+function renderWeightMini() {
+  const el = document.getElementById('weight-mini-chart');
+  if (!weights.length) { el.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:20px 0;">還沒有體重記錄</div>'; return; }
+  const recent = [...weights].sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(-30);
+  const vals = recent.map(w=>w.weight);
+  const min = Math.min(...vals)-1, max = Math.max(...vals)+1;
+  el.innerHTML = recent.map(w=>{
+    const h = Math.round(((w.weight-min)/(max-min))*55)+5;
+    return `<div class="bar" style="height:${h}px"><span class="bar-tip">${w.weight}</span></div>`;
+  }).join('');
+}
+
+// ===== LOG FORM =====
+let selectedMood = '🙂';
+let exerciseRows = [];
+
+function initLogForm() {
+  document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+  exerciseRows = [];
+  document.getElementById('exercises-list').innerHTML = '';
+  document.getElementById('log-notes').value = '';
+  selectedMood = '🙂';
+  document.querySelectorAll('.mood-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.mood === selectedMood);
+    b.addEventListener('click', function() {
+      selectedMood = this.dataset.mood;
+      document.querySelectorAll('.mood-btn').forEach(x => x.classList.remove('selected'));
+      this.classList.add('selected');
+    });
+  });
+  const intEl = document.getElementById('log-intensity');
+  const stars = ['','⚡','⚡⚡','⚡⚡⚡','⚡⚡⚡⚡','⚡⚡⚡⚡⚡'];
+  intEl.addEventListener('input', function() {
+    document.getElementById('intensity-label').textContent = stars[this.value];
+  });
+  addExerciseRow();
+}
+
+function addExerciseRow() {
+  const id = Date.now();
+  exerciseRows.push(id);
+  const el = document.createElement('div');
+  el.id = 'ex-' + id;
+  el.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;align-items:center;';
+  el.innerHTML = `
+    <input type="text" placeholder="動作名稱（如：深蹲）" style="flex:2;" id="ex-name-${id}">
+    <input type="number" placeholder="組" style="flex:1;" id="ex-sets-${id}" min="1" max="20">
+    <input type="number" placeholder="下/秒" style="flex:1;" id="ex-reps-${id}" min="1">
+    <input type="number" placeholder="kg" style="flex:1;" id="ex-kg-${id}" min="0" step="0.5">
+    <button class="btn btn-ghost btn-sm" style="padding:8px;color:var(--danger);border-color:var(--danger);" onclick="removeEx(${id})">✕</button>
+  `;
+  document.getElementById('exercises-list').appendChild(el);
+}
+
+function removeEx(id) {
+  document.getElementById('ex-' + id)?.remove();
+  exerciseRows = exerciseRows.filter(r => r !== id);
+}
+
+function saveLog() {
+  const date = document.getElementById('log-date').value;
+  const type = document.getElementById('log-type').value;
+  const duration = document.getElementById('log-duration').value;
+  const intensity = document.getElementById('log-intensity').value;
+  const notes = document.getElementById('log-notes').value;
+  if (!date) { toast('請選擇日期'); return; }
+  const exercises = exerciseRows.map(id => ({
+    name: document.getElementById('ex-name-' + id)?.value || '',
+    sets: document.getElementById('ex-sets-' + id)?.value || '',
+    reps: document.getElementById('ex-reps-' + id)?.value || '',
+    kg: document.getElementById('ex-kg-' + id)?.value || ''
+  })).filter(e => e.name);
+  logs.push({ id: Date.now(), date, type, duration: +duration, intensity: +intensity, mood: selectedMood, exercises, notes });
+  save();
+  toast('✓ 訓練記錄已儲存！');
+  switchPage('dashboard');
+}
+
+// ===== WEIGHT =====
+function renderWeightPage() {
+  document.getElementById('w-date').value = new Date().toISOString().split('T')[0];
+  if (!weights.length) return;
+  const sorted = [...weights].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const first = sorted[0].weight, last = sorted[sorted.length-1].weight;
+  document.getElementById('w-start').textContent = first;
+  document.getElementById('w-current').textContent = last;
+  const diff = (last - first).toFixed(1);
+  const diffEl = document.getElementById('w-diff');
+  diffEl.textContent = (diff>0?'+':'')+diff+' kg';
+  diffEl.style.color = diff<0 ? 'var(--success)' : diff>0 ? 'var(--danger)' : 'var(--muted)';
+  const vals = sorted.map(w=>w.weight);
+  document.getElementById('w-minmax').textContent = Math.min(...vals)+' / '+Math.max(...vals);
+  if (goalWeight) {
+    document.getElementById('goal-display').textContent = '目標：' + goalWeight + ' kg';
+    document.getElementById('w-goal-input').value = goalWeight;
+    const progress = Math.min(100, Math.max(0, ((first-last)/(first-goalWeight))*100));
+    document.getElementById('goal-prog').style.width = (isFinite(progress)?progress:0) + '%';
+    document.getElementById('goal-prog-label').textContent = `距目標還差 ${Math.abs(last-goalWeight).toFixed(1)} kg`;
+  }
+  renderWeightChart(sorted);
+  renderWeightTable(sorted.reverse());
+}
+
+function saveWeight() {
+  const date = document.getElementById('w-date').value;
+  const weight = parseFloat(document.getElementById('w-weight').value);
+  const bodyfat = parseFloat(document.getElementById('w-bodyfat').value)||null;
+  const note = document.getElementById('w-note').value;
+  if (!date || isNaN(weight)) { toast('請填入日期和體重'); return; }
+  const existing = weights.findIndex(w=>w.date===date);
+  if (existing >= 0) weights[existing] = {date,weight,bodyfat,note};
+  else weights.push({date,weight,bodyfat,note});
+  save(); renderWeightPage();
+  document.getElementById('w-weight').value='';
+  document.getElementById('w-bodyfat').value='';
+  document.getElementById('w-note').value='';
+  toast('✓ 體重已記錄！');
+}
+
+function setGoal() {
+  const g = parseFloat(document.getElementById('w-goal-input').value);
+  if (!isNaN(g)) { goalWeight = g; save(); renderWeightPage(); toast('✓ 目標已設定！'); }
+}
+
+function renderWeightChart(sorted) {
+  const canvas = document.getElementById('weight-chart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.clientWidth - 48;
+  canvas.height = 160;
+  const W = canvas.width, H = canvas.height;
+  const vals = sorted.map(w=>w.weight);
+  const min = Math.min(...vals)-1, max = Math.max(...vals)+1;
+  const pad = {t:20,r:20,b:30,l:40};
+  ctx.clearRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle = '#2a2d38'; ctx.lineWidth = 1;
+  for (let i=0;i<=4;i++) {
+    const y = pad.t + (H-pad.t-pad.b)*(i/4);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+    ctx.fillStyle='#7a7e92'; ctx.font='10px DM Mono,monospace';
+    ctx.fillText((max - (max-min)*(i/4)).toFixed(1), 2, y+4);
+  }
+
+  if (vals.length < 2) return;
+
+  // Area fill
+  const xStep = (W-pad.l-pad.r)/(vals.length-1);
+  const toY = v => pad.t + (H-pad.t-pad.b)*(1-(v-min)/(max-min));
+  const toX = i => pad.l + i*xStep;
+
+  const grad = ctx.createLinearGradient(0,pad.t,0,H-pad.b);
+  grad.addColorStop(0,'rgba(200,240,96,.3)');
+  grad.addColorStop(1,'rgba(200,240,96,0)');
+  ctx.beginPath();
+  ctx.moveTo(toX(0), H-pad.b);
+  vals.forEach((v,i)=> i===0 ? ctx.lineTo(toX(i),toY(v)) : ctx.lineTo(toX(i),toY(v)));
+  ctx.lineTo(toX(vals.length-1), H-pad.b);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  vals.forEach((v,i)=> i===0 ? ctx.moveTo(toX(i),toY(v)) : ctx.lineTo(toX(i),toY(v)));
+  ctx.strokeStyle = '#c8f060'; ctx.lineWidth = 2; ctx.stroke();
+
+  // Goal line
+  if (goalWeight && goalWeight > min && goalWeight < max) {
+    const gy = toY(goalWeight);
+    ctx.setLineDash([6,4]);
+    ctx.strokeStyle = '#f060a0'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad.l,gy); ctx.lineTo(W-pad.r,gy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#f060a0'; ctx.font='10px Noto Sans TC,sans-serif';
+    ctx.fillText('目標 '+goalWeight, W-pad.r-40, gy-4);
+  }
+
+  // Dots
+  vals.forEach((v,i) => {
+    ctx.beginPath(); ctx.arc(toX(i),toY(v),3,0,Math.PI*2);
+    ctx.fillStyle='#c8f060'; ctx.fill();
+  });
+
+  // X labels
+  ctx.fillStyle='#7a7e92'; ctx.font='10px DM Mono,monospace';
+  [0, Math.floor(vals.length/2), vals.length-1].forEach(i=>{
+    const d = sorted[i]?.date?.slice(5);
+    if (d) ctx.fillText(d, toX(i)-10, H-8);
+  });
+}
+
+function renderWeightTable(sorted) {
+  const tb = document.getElementById('weight-table');
+  if (!sorted.length) { tb.innerHTML=''; return; }
+  tb.innerHTML = sorted.map((w,i)=>{
+    const prev = sorted[i+1];
+    const diff = prev ? (w.weight - prev.weight).toFixed(1) : null;
+    const diffStr = diff ? `<span style="color:${diff>0?'var(--danger)':diff<0?'var(--success)':'var(--muted)'}">${diff>0?'+':''}${diff}</span>` : '—';
+    return `<tr><td>${w.date}</td><td><b>${w.weight}</b> kg</td><td>${w.bodyfat?w.bodyfat+'%':'—'}</td><td>${diffStr}</td><td style="color:var(--muted);font-size:12px">${w.note||''}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteWeight('${w.date}')">刪</button></td></tr>`;
+  }).join('');
+}
+
+function deleteWeight(date) {
+  if (!confirm('確定刪除此記錄？')) return;
+  weights = weights.filter(w=>w.date!==date);
+  save(); renderWeightPage();
+}
+
+// ===== TIMER =====
+let swRunning=false, swTime=0, swInterval=null, swLaps=[];
+let cdRunning=false, cdTime=0, cdInterval=null, cdTotal=0;
+let restRunning=false, restTime=0, restInterval=null;
+
+function fmt(s) {
+  const m = Math.floor(s/60).toString().padStart(2,'0');
+  const sec = (s%60).toString().padStart(2,'0');
+  return `${m}:${sec}`;
+}
+
+function startStop() {
+  if (swRunning) { clearInterval(swInterval); swRunning=false; document.getElementById('stopwatch').classList.remove('running'); }
+  else {
+    swRunning=true; document.getElementById('stopwatch').classList.add('running');
+    swInterval = setInterval(()=>{ swTime++; document.getElementById('stopwatch').textContent=fmt(swTime); },1000);
+  }
+}
+function resetSW() { clearInterval(swInterval); swRunning=false; swTime=0; swLaps=[]; document.getElementById('stopwatch').textContent='00:00'; document.getElementById('stopwatch').classList.remove('running'); document.getElementById('laps').innerHTML=''; }
+function lapSW() { if (!swRunning) return; swLaps.push(swTime); document.getElementById('laps').innerHTML = swLaps.map((t,i)=>`<div style="color:var(--muted);padding:3px 0;border-bottom:1px solid var(--border)">圈 ${i+1}：${fmt(t)}</div>`).join(''); }
+
+function setCountdown(s) { cdTotal=s; cdTime=s; document.getElementById('countdown').textContent=fmt(s); if(cdRunning){clearInterval(cdInterval);cdRunning=false;} }
+function setCustomCountdown() { const m=parseInt(document.getElementById('custom-min').value)||0, s=parseInt(document.getElementById('custom-sec').value)||0; setCountdown(m*60+s); }
+function setRest(s) { restTime=s; document.getElementById('rest-timer').textContent=fmt(s); if(restRunning){clearInterval(restInterval);restRunning=false;} }
+
+function startStopCD() {
+  if (!cdTime) return;
+  if (cdRunning) { clearInterval(cdInterval); cdRunning=false; }
+  else {
+    cdRunning=true;
+    cdInterval = setInterval(()=>{
+      if (cdTime <= 0) { clearInterval(cdInterval); cdRunning=false; toast('⏰ 倒數結束！'); return; }
+      cdTime--; document.getElementById('countdown').textContent=fmt(cdTime);
+    },1000);
+  }
+}
+function resetCD() { clearInterval(cdInterval); cdRunning=false; cdTime=cdTotal; document.getElementById('countdown').textContent=fmt(cdTotal||0); }
+
+function startStopRest() {
+  if (!restTime && !restRunning) return;
+  if (restRunning) { clearInterval(restInterval); restRunning=false; }
+  else {
+    restRunning=true;
+    restInterval = setInterval(()=>{
+      if (restTime <= 0) { clearInterval(restInterval); restRunning=false; toast('🔔 休息結束，繼續加油！'); return; }
+      restTime--; document.getElementById('rest-timer').textContent=fmt(restTime);
+    },1000);
+  }
+}
+function resetRest() { clearInterval(restInterval); restRunning=false; restTime=0; document.getElementById('rest-timer').textContent='00:00'; }
+
+// ===== HISTORY =====
+function renderHistory() {
+  const typeFilter = document.getElementById('filter-type').value;
+  const monthFilter = document.getElementById('filter-month').value;
+  let filtered = [...logs].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if (typeFilter) filtered = filtered.filter(l=>l.type===typeFilter);
+  if (monthFilter) filtered = filtered.filter(l=>l.date.startsWith(monthFilter));
+
+  const tb = document.getElementById('history-table');
+  const em = document.getElementById('history-empty');
+  if (!filtered.length) { tb.innerHTML=''; em.style.display='block'; }
+  else {
+    em.style.display='none';
+    tb.innerHTML = filtered.map(l=>`<tr>
+      <td>${l.date}</td>
+      <td><span class="badge ${l.type==='有氧'?'badge-blue':'badge-yellow'}">${l.type}</span></td>
+      <td>${l.duration||'--'} 分</td>
+      <td>${l.mood||'--'}</td>
+      <td>${'⚡'.repeat(l.intensity||0)}</td>
+      <td style="font-size:12px;color:var(--muted)">${l.exercises?.map(e=>e.name).filter(Boolean).join('、')||'—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteLog(${l.id})">刪</button></td>
+    </tr>`).join('');
+  }
+
+  // Type stats
+  const counts = {};
+  logs.forEach(l=>{ counts[l.type]=(counts[l.type]||0)+1; });
+  const total = logs.length;
+  const colors = {'重訓':'var(--accent)','有氧':'var(--accent2)','混合':'var(--accent3)','瑜珈':'var(--success)','其他':'var(--muted)'};
+  document.getElementById('type-stats').innerHTML = Object.entries(counts).map(([k,v])=>`
+    <div style="text-align:center;min-width:80px;">
+      <div style="font-size:28px;font-weight:700;color:${colors[k]||'var(--muted)'};">${v}</div>
+      <div style="font-size:12px;color:var(--muted);">${k}</div>
+      <div style="font-size:11px;color:var(--border);">${Math.round(v/total*100)}%</div>
+    </div>
+  `).join('');
+}
+
+function clearFilters() {
+  document.getElementById('filter-type').value='';
+  document.getElementById('filter-month').value='';
+  renderHistory();
+}
+
+function deleteLog(id) {
+  if (!confirm('確定刪除此訓練記錄？')) return;
+  logs = logs.filter(l=>l.id!==id);
+  save(); renderHistory();
+  toast('已刪除');
+}
+
+// ===== SETTINGS =====
+function renderSettings() {
+  document.getElementById('set-log-count').textContent = logs.length;
+  document.getElementById('set-weight-count').textContent = weights.length;
+  const allDates = [...logs.map(l=>l.date), ...weights.map(w=>w.date)];
+  const uniqueDays = new Set(allDates).size;
+  document.getElementById('set-days-used').textContent = uniqueDays;
+}
+
+function exportData() {
+  const data = {
+    version: '1.0',
+    exportedAt: new Date().toISOString(),
+    logs,
+    weights,
+    plan,
+    goalWeight,
+    weekChecks
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const today = new Date().toISOString().split('T')[0];
+  a.download = `fitlog-backup-${today}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('✓ 備份檔已下載！');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!confirm(`確定匯入此備份嗎？\n\n內含：\n・訓練記錄 ${data.logs?.length || 0} 筆\n・體重記錄 ${data.weights?.length || 0} 筆\n\n此操作會覆蓋目前資料！`)) return;
+      if (data.logs) logs = data.logs;
+      if (data.weights) weights = data.weights;
+      if (data.plan) plan = data.plan;
+      if (data.goalWeight !== undefined) goalWeight = data.goalWeight;
+      if (data.weekChecks) {
+        weekChecks = data.weekChecks;
+        DB.set('fit_week_chk', weekChecks);
+      }
+      save();
+      renderSettings();
+      toast('✓ 資料已成功還原！');
+    } catch (err) {
+      toast('❌ 備份檔格式錯誤');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('⚠️ 確定要清除所有資料嗎？此動作無法復原！')) return;
+  if (!confirm('⚠️ 最後確認：真的要刪除全部訓練記錄、體重、計畫？')) return;
+  logs = [];
+  weights = [];
+  plan = {};
+  goalWeight = null;
+  weekChecks = {};
+  save();
+  DB.set('fit_week_chk', {});
+  renderSettings();
+  toast('已清除所有資料');
+  setTimeout(() => switchPage('dashboard'), 1500);
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  renderDashboard();
+  initLogForm();
+
+  // Enter key shortcuts
+  const bindEnter = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); fn(); }
+    });
+  };
+  bindEnter('w-weight', saveWeight);
+  bindEnter('w-bodyfat', saveWeight);
+  bindEnter('w-note', saveWeight);
+  bindEnter('w-goal-input', setGoal);
+  bindEnter('custom-min', setCustomCountdown);
+  bindEnter('custom-sec', setCustomCountdown);
+
+  // Splash dismiss after 2.8s
+  setTimeout(() => {
+    const s = document.getElementById('splash');
+    if (!s) return;
+    s.classList.add('hide');
+    setTimeout(() => s.remove(), 700);
+  }, 2800);
+
+  // PWA — detect standalone mode and adjust
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+    document.body.classList.add('standalone');
+  }
+});
+</script>
+</body>
+</html>
